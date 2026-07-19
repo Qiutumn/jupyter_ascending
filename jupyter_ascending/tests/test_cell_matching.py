@@ -6,6 +6,7 @@ from jupyter_ascending.notebook.evolve import evolve_cell_source
 from jupyter_ascending.notebook.evolve import evolve_cell_type
 from jupyter_ascending.notebook.evolve import evolve_notebook_cells
 from jupyter_ascending.notebook.merge import OpCodes
+from jupyter_ascending.notebook.merge import LevenshteinDistance
 from jupyter_ascending.notebook.merge import opcode_merge_cell_contents
 
 SIMPLE_CONTENTS = NotebookContents(cells=[JupyterCell(cell_type="code", index=0, source=["x = 1; x"], output=["1"])])
@@ -17,6 +18,13 @@ THREE_CELL_CONTENTS = NotebookContents(
         JupyterCell(cell_type="code", index=2, source=["z = 3; z"], output=["3"]),
     ]
 )
+
+
+def test_levenshtein_distance_without_native_dependency():
+    assert LevenshteinDistance.find_distance("", "") == 0
+    assert LevenshteinDistance.find_distance("notebook", "notebook") == 0
+    assert LevenshteinDistance.find_distance("kitten", "sitting") == 3
+    assert LevenshteinDistance.find_distance("sync", "") == 4
 
 
 def _insert_notebook_cell(notebook: NotebookContents, new_cell: JupyterCell) -> NotebookContents:

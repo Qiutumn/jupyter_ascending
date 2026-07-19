@@ -1,9 +1,9 @@
+import json
 from pathlib import Path
 from typing import Any
 from typing import Dict
 from typing import Optional
 
-from aiohttp import ClientSession
 from jsonrpcclient import Ok
 from jsonrpcclient import parse
 from jsonrpcclient import request
@@ -15,6 +15,8 @@ from jsonrpcserver import Success
 from loguru import logger
 from notebook.base.handlers import IPythonHandler  # type: ignore
 from notebook.utils import url_path_join  # type: ignore
+from tornado.httpclient import AsyncHTTPClient
+from tornado.httpclient import HTTPRequest
 
 from jupyter_ascending._environment import SYNC_EXTENSION
 from jupyter_ascending.errors import UnableToFindNotebookException
@@ -37,7 +39,7 @@ class JupyterAscendingHandler(IPythonHandler):
 
         It is critical that this doesn't block the main server thread,
         or you'll get a deadlock in the notebook kernel thread as it processes
-        this request. Thus the usage of `asyncio`.
+        this request. Thus the use of Tornado's asynchronous HTTP client.
         """
         request = self.request.body.decode()
         response = await dispatch(request)
@@ -89,12 +91,18 @@ Exception details:
         logger.warning(message)
         return Error(1, message)
 
-    async with ClientSession() as session:
-        json = request(command_name, params=dict(data=data))
-        async with session.post(notebook_server, json=json) as response:
-            response = parse(await response.json())
+    request_payload = request(command_name, params=dict(data=data))
+    http_response = await AsyncHTTPClient().fetch(
+        HTTPRequest(
+            url=notebook_server,
+            method="POST",
+            headers={"Content-Type": "application/json"},
+            body=json.dumps(request_payload),
+        )
+    )
+    response = parse(json.loads(http_response.body))
     if not isinstance(response, Ok):
-        message = "Got failed response from notebook: {response}"
+        message = f"Got failed response from notebook: {response}"
         logger.error(message)
         return Error(1, message)
     return Success()

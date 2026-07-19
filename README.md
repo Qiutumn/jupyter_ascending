@@ -16,8 +16,12 @@ Combined with basic syncing of your code to a remote server, you can have all th
 
 ## Installation
 
+Python 3.13 and 3.14 are tested by CI. Until these compatibility fixes are
+released on PyPI, install this fork directly. Python 3.14 installations also
+use the matching `nest_asyncio` compatibility fork automatically.
+
 ```
-$ pip install jupyter_ascending && \
+$ python -m pip install "git+https://github.com/Qiutumn/jupyter_ascending.git@0.1.28" && \
 python -m jupyter nbextension    install jupyter_ascending --sys-prefix --py && \
 python -m jupyter nbextension     enable jupyter_ascending --sys-prefix --py && \
 python -m jupyter serverextension enable jupyter_ascending --sys-prefix --py

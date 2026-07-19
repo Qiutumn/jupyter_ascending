@@ -10,7 +10,6 @@ from typing import Tuple
 from typing import Union
 
 import attr
-import editdistance
 
 from jupyter_ascending.notebook.data_types import CellMovements
 from jupyter_ascending.notebook.data_types import JupyterCell
@@ -19,6 +18,27 @@ from jupyter_ascending.notebook.data_types import NotebookContents
 from jupyter_ascending.notebook.evolve import evolve_notebook_cells
 
 Number = Union[int, float]
+
+
+def _levenshtein_distance(string_1: str, string_2: str) -> int:
+    """Return the edit distance between two strings without native modules."""
+    if len(string_1) < len(string_2):
+        string_1, string_2 = string_2, string_1
+
+    previous_row = list(range(len(string_2) + 1))
+    for row_index, char_1 in enumerate(string_1, start=1):
+        current_row = [row_index]
+        for column_index, char_2 in enumerate(string_2, start=1):
+            current_row.append(
+                min(
+                    current_row[-1] + 1,
+                    previous_row[column_index] + 1,
+                    previous_row[column_index - 1] + (char_1 != char_2),
+                )
+            )
+        previous_row = current_row
+
+    return previous_row[-1]
 
 
 def _get_raw_contents(notebook: NotebookContents) -> Tuple[str, ...]:
@@ -221,7 +241,7 @@ class LevenshteinDistance(BaseStringDistancer):
     @staticmethod
     def find_distance(string_1: str, string_2: str) -> int:
         # TODO: Maybe use jaro winkler instead
-        return editdistance.eval(string_1, string_2)
+        return _levenshtein_distance(string_1, string_2)
 
     @staticmethod
     def sort_function(distance: CellDistance) -> Number:

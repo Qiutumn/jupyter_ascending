@@ -9,7 +9,7 @@ from jupyter_ascending.logger import setup_logger
 from jupyter_ascending.requests.client_lib import request_notebook_command
 
 
-@logger.catch
+@logger.catch(reraise=True)
 def send(file_name: str):
     if f".{SYNC_EXTENSION}.py" not in file_name:
         return
